@@ -1,108 +1,28 @@
 # Img2txt v4.0
 
-**Convertisseur d'images en ASCII Art** avec support des couleurs et multiples modes de rendu.
+**Convertisseur d'images en ASCII Art**, avec couleurs et multiples palettes !
 
 ![Img2txt v4.0](illustrations/app_icon.png)
 
 
 ## Fonctionnalités
 
-### Modes de rendu
+#### Mode de conversion **simple** (Monochrome)
+-> Conversion en niveaux de gris avec une palette de caractères.
+*Option **Inverser les couleurs** pour adapter à différents fonds*
 
-Img2txt propose **3 modes distincts** de conversion d'images en ASCII Art :
+#### Mode de conversion **couleur 1 cara** (Mono-caractère)
+-> Utilise un unique caractère avec variations de couleurs.
 
-#### 1. Mode Simple (Monochrome)
-- Conversion en niveaux de gris avec **22 palettes de caractères** prédéfinies
-- Palettes disponibles : Normale, Classique, Blocs, Clair Obscur, Nature/Lumière, Médiéval, Détails fins, Aquarelle, Gradients, Cyberpunk, 2-Bit, Haute Définition, etc.
-- Option **Inverser les couleurs** pour adapter à différents fonds
-- Rendu optimisé avec correction du ratio 2:1 des caractères
+#### Mode **Multi-caractères et couleur**
+-> Combine **variations de caractères ET de couleurs**
+Le rendu est plus détaillé et expressif !
 
-#### 2. Mode Couleur 1 cara (Mono-caractère)
-- Utilise un **unique caractère** avec variations de couleurs
-- Caractères prédéfinis : █ ▓ ▒ ░ @ # * +
-- Option de **caractère personnalisé**
-- Support de palettes couleur : 1 couleur personnalisée (RGB), 8 couleurs, 16 couleurs ANSI, 32, 64, 128, 256 couleurs xterm
+#### Redimensionnement intelligent** avec préservation du ratio d'aspect
 
-#### 3. Mode Couleur multi (Multi-caractères)
-- Combine **variations de caractères ET de couleurs**
-- Même gamme de palettes couleur que le mode 1 cara
-- Rendu le plus détaillé et expressif
-- Option **Inverser les couleurs**
+#### Aperçu en temps réel** dans l'interface
 
-### Fonctionnalités communes
-
-- **Redimensionnement intelligent** avec préservation du ratio d'aspect
-- **Aperçu en temps réel** dans l'interface
-- **3 formats d'export** :
-  - `.txt` : Texte brut (mode Simple uniquement)
-  - `.html` : Page web avec couleurs CSS inline et fond personnalisable
-  - `.ansi` : Codes d'échappement ANSI pour affichage terminal
-- Support des formats d'image : PNG, JPEG, BMP, GIF (via stb_image)
-- Interface moderne avec **thème sombre**
-
----
-
-## Architecture du projet
-
-### Structure des fichiers
-
-```
-Img2txt/
-├── main.cpp                    # Point d'entrée, fenêtre principale Qt
-├── img2txt_20.cpp/h            # Fenêtre principale, navigation entre écrans
-├── FenetreChargement.cpp/h     # Écran de chargement d'image
-├── FenetreCalibrage.cpp/h      # Écran de calibrage avec 3 modes
-├── fonctions.cpp/h             # Fonctions de traitement d'images
-├── stb_image.h                 # Bibliothèque de chargement d'images
-├── Img2txt_20.ui               # Interface Qt Designer (non utilisée)
-├── Img2txt_20.qrc              # Ressources Qt (icônes)
-└── illustrations/              # Icônes et images
-    └── app_icon.png            # Icône 256x256
-```
-
-### Structures de données principales
-
-#### ImagePGM
-Structure pour images en **niveaux de gris** (Portable Gray Map) :
-```cpp
-struct ImagePGM {
-    int largeur;
-    int hauteur;
-    std::vector<uint8_t> pixels;  // 0-255, ligne par ligne
-};
-```
-
-#### Image
-Structure unifiée supportant **couleur ET niveaux de gris** :
-```cpp
-struct Image {
-    int largeur;
-    int hauteur;
-    bool estCouleur;
-    std::vector<uint8_t> pixelsGris;                   // Si !estCouleur
-    std::vector<std::tuple<uint8_t,uint8_t,uint8_t>> pixelsRGB;  // Si estCouleur
-};
-```
-
-#### PaletteCouleur
-Représente une palette de caractères avec modes de couleur :
-```cpp
-struct PaletteCouleur {
-    std::string nom;
-    ModeRendu mode;               // MONOCHROME, COULEUR_8/16/256, TRUE_COLOR
-    std::vector<CouleurRGB> couleurs;
-    std::vector<std::string> caracteres;  // UTF-8
-};
-```
-
-### Architecture Qt
-
-- **img2txt_20** : QMainWindow avec QStackedWidget pour naviguer entre écrans
-- **FenetreChargement** : Sélection de fichier, émission du signal `imagePGMChargee`
-- **FenetreCalibrage** : QStackedWidget interne avec 3 panels pour les 3 modes
-- **Connexions signal/slot** :
-  - `FenetreChargement::imagePGMChargee` → `Img2txt_20::onImageChargee`
-  - `FenetreCalibrage::retourDemande` → `Img2txt_20::onRetourChargement`
+#### Export en .txt, .html et ANSI
 
 ---
 
@@ -184,8 +104,6 @@ int trouverCouleurProche(uint8_t r, uint8_t g, uint8_t b, const PaletteCouleur& 
 
 **Complexité** : O(n × m × p) où n = nb_pixels, m = nb_couleurs, p ≈ constante
 
-**Optimisation possible** : Octree ou k-d tree pour réduire à O(n × log m)
-
 ### 4. Redimensionnement
 
 Utilise un **moyennage par blocs** (box sampling) :
@@ -228,7 +146,7 @@ less -R fichier.ansi      # Avec pagination
 
 ---
 
-## Installation
+## Installation pour développement
 
 ### Dépendances
 
@@ -248,7 +166,6 @@ sudo dnf install mesa-libGL-devel
 ```
 
 #### Windows
-1. Installer **Visual Studio 2022** avec "Desktop development with C++"
 2. Installer **Qt 6.10.1** (ou supérieur) via l'installateur officiel
 3. Installer **CMake** 3.28 ou supérieur
 
@@ -278,16 +195,7 @@ chmod +x build_release.sh
 ./build_release.sh
 ```
 
-Crée une archive `release/Img2txt_v4.0_Linux_x64.tar.gz` avec :
-- Exécutable optimisé et strippé (580 Ko)
-- README.txt avec instructions d'installation
-
-**Extraction et exécution** :
-```bash
-tar -xzf Img2txt_v4.0_Linux_x64.tar.gz
-cd Img2txt_v4.0_Linux_x64
-./Img2txt
-```
+Crée une archive `release/Img2txt_Linux_x64.tar.gz`
 
 ### Windows
 
@@ -296,11 +204,6 @@ cd Img2txt_v4.0_Linux_x64
 .\build_release.ps1
 ```
 
-Crée un dossier `release/Img2txt_v4.0_Windows_x64/` avec :
-- `Img2txt_v4.0.exe` avec icône
-- DLLs Qt nécessaires (via windeployqt)
-- Plugins Qt (platforms, styles, etc.)
-
 #### Compilation manuelle
 ```powershell
 mkdir build
@@ -308,107 +211,7 @@ cd build
 cmake .. -G "Visual Studio 17 2022" -A x64
 cmake --build . --config Release
 ```
-
 ---
-
-## Utilisation
-
-### 1. Lancer l'application
-
-**Linux** :
-```bash
-./Img2txt_v4.0
-```
-
-**Windows** :
-Double-cliquer sur `Img2txt_v4.0.exe`
-
-### 2. Charger une image
-
-- Cliquer sur **"Charger une image"**
-- Sélectionner un fichier (PNG, JPEG, BMP, GIF, PGM)
-- L'image est automatiquement chargée en niveaux de gris
-
-### 3. Choisir le mode
-
-#### Mode Simple
-1. Sélectionner une **palette de caractères** (22 disponibles)
-2. Cocher **"Inverser les couleurs"** si nécessaire
-3. Ajuster les dimensions avec les spinbox
-4. Cliquer **"Redimensionner"** pour appliquer
-5. L'aperçu se met à jour automatiquement
-
-#### Mode Couleur 1 cara
-1. Sélectionner un **caractère prédéfini** ou entrer un caractère personnalisé
-2. Choisir une **palette de couleur** (1, 8, 16, 32, 64, 128, 256 couleurs)
-3. Si palette "1 couleur" : ajuster les valeurs RGB
-4. Redimensionner si nécessaire
-
-#### Mode Couleur multi
-1. Choisir une **palette de couleur** (8, 16, 32, 64, 128, 256 couleurs)
-2. Cocher **"Inverser les couleurs"** si nécessaire
-3. Si palette "1 couleur" : ajuster les valeurs RGB
-4. Redimensionner
-
-### 4. Exporter le résultat
-
-- Cliquer sur **"Enregistrer"**
-- Choisir le format :
-  - `.txt` : Texte brut (mode Simple uniquement)
-  - `.html` : Page web avec couleurs
-  - `.ansi` : Fichier terminal avec codes couleur
-- Sélectionner l'emplacement
-
-### Visualisation des fichiers ANSI
-
-Les fichiers `.ansi` contiennent des codes d'échappement pour afficher les couleurs dans un terminal.
-
-**Linux/macOS** :
-```bash
-cat fichier.ansi
-```
-
-**Windows (PowerShell 7+)** :
-```powershell
-Get-Content fichier.ansi
-```
-
-**Avec pagination** :
-```bash
-less -R fichier.ansi    # Linux/macOS
-```
-
----
-
-## Formats d'export
-
-### Comparaison
-
-| Format | Couleurs | Taille | Visualisation | Modification |
-|--------|----------|--------|---------------|--------------|
-| `.txt` | Non | Petite (Ko) | Éditeur texte | Facile |
-| `.html` | Oui | Moyenne (Ko) | Navigateur web | HTML/CSS |
-| `.ansi` | Oui | Petite (Ko) | Terminal | Difficile |
-
-### Exemples d'utilisation
-
-#### Partage sur réseaux sociaux
-```bash
-# Copier le contenu txt dans le presse-papier
-xclip -selection clipboard < image.txt  # Linux
-pbcopy < image.txt                      # macOS
-```
-
-#### Intégration dans documentation
-- Format HTML : iframe ou inclusion directe
-- Format ANSI : screenshots terminal ou asciinema
-
-#### Signature email
-Utiliser le format `.txt` en police monospace (Courier New)
-
----
-
-## Remerciements
 
 ### Bibliothèques utilisées
 
@@ -425,31 +228,25 @@ Utiliser le format `.txt` en police monospace (Courier New)
 - **GCC/Clang/MSVC** : Compilateurs C++17
 - **Git** : Gestion de versions
 
-### Inspiration
-
-Img2txt s'inspire des projets ASCII Art classiques tout en apportant :
-- Support moderne des couleurs (HTML/ANSI)
-- Interface graphique intuitive
-- Multiples palettes artistiques
-- Correction automatique du ratio d'aspect
-
----
 
 ## Licence
 
-Disponible dans le fichier [LICENSE](LICENSE)
+Licence **MIT**
+*Vous êtes les bienvenus pour toutes contribution au projet*
 
 
 ## Remerciements
 - **stb_image** : Bibliothèque de chargement d'images de Sean Barrett
 - **Qt Project** : Framework Qt6
+- **Benjamin Albouy-Kissi**, pour l'idée originale
+- **Arthur, Clément, Lucas et Mathis pour leurs soutient !**
 
 
 ## Contact
 Pour toute question : corentinchitwood@gmail.com
 
 <p align="center">
-  Fait avec amour et beaucoup de caractères ASCII !
+  Fait avec amour et beaucoup de caractères !
 </p>
 
                               ???_~>i+?-+>l;,,,,,:;;;
@@ -492,3 +289,12 @@ Pour toute question : corentinchitwood@gmail.com
        |o*##M##*o***aa#####o**#****o*o****###**hkka*##*aka**ooa*##*aao##*akqdo**ooakqwba
       ;a*ooo##**oho*oa##*##oooo#*ooo*o**###**ohkbao*#*aha**ooa*#**ohh*##ohpmb#oaaoaakdpw
       {###ooo**ahh*#*oo####oooooo*oo**#*##*ohkdhho*##*hhao*oaooo*aaao*#ohdZqhoooooohpCUq
+
+
+
+
+## Changelog v5.0
+
+
+
+## Instalation rapide
