@@ -4,6 +4,26 @@
 
 ![Img2txt v4.0](illustrations/app_icon.png)
 
+## Installation rapide
+
+### Windows
+
+1. **ZIP portable** — dézippez `Img2txt-5.0-Windows.zip` et lancez `Img2txt_V5.0.exe`. Aucune installation, rien à configurer.
+2. **Assistant d'installation** — lancez `Img2txt-5.0-Windows-x64.msi` (MSI) ou `Img2txt-5.0-Windows-x64.exe` (NSIS) et suivez l'assistant. Raccourcis du menu Démarrer créés, désinstallation gérée.
+3. **Compilation à la main** :
+
+### Linux
+
+1. **Archive portable** — décompressez `Img2txt-5.0-Linux-x64.tar.gz` et lancez `bin/Img2txt_V5.0`.
+2. **Compilation à la main** :
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="/chemin/vers/Qt"
+cmake --build build -j$(nproc)
+./build/Img2txt_V5.0
+```
+
+> L'application est **autonome** : toutes les dépendances Qt sont incluses dans les paquets (ZIP / MSI / tar.gz).
+
 
 ## Fonctionnalités
 
@@ -178,39 +198,38 @@ brew install cmake qt@6
 
 ## Compilation
 
-### Linux
+> Pré-requis : **CMake 3.16+**, **Qt 6** (testé avec 6.10), un compilateur **C++17** (MSVC 2022, GCC ou Clang).
 
-#### Compilation manuelle
+### Compilation manuelle (toutes plateformes)
 ```bash
-mkdir build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-cmake --build . -j$(nproc)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<chemin/vers/Qt>"
+cmake --build build --config Release
 ```
+L'exécutable produit est `Img2txt_V5.0` (dans `build/` sous Linux, `build/Release/` sous Windows).
 
-L'exécutable sera dans `build/Img2txt_v4.0`
-
-#### Build release (script automatique)
+### Dossier d'installation autonome (dépendances Qt incluses)
 ```bash
-chmod +x build_release.sh
-./build_release.sh
+cmake --install build --prefix build/install
 ```
+Produit sous `build/install/` un dossier complet (exe + DLLs Qt + plugins) directement exécutable.
 
-Crée une archive `release/Img2txt_Linux_x64.tar.gz`
-
-### Windows
-
-#### Avec script PowerShell
+### Générer les paquets — ZIP, MSI, installeur NSIS
+Le packaging est entièrement géré par **CPack** : un seul fichier de configuration
+(`CMakeLists.txt`), versions synchronisées automatiquement.
 ```powershell
-.\build_release.ps1
+# Windows : ZIP portable + MSI + installeur .exe
+$env:WIX = "C:\Program Files (x86)\WiX Toolset v3.14\"   # requis pour le .msi
+cd build ; cpack -C Release
 ```
+```bash
+# Linux : archive .tar.gz
+cd build && cpack -C Release
+```
+Produit `Img2txt-5.0-<OS>-x64.{zip,msi,exe}`.
 
-#### Compilation manuelle
-```powershell
-mkdir build
-cd build
-cmake .. -G "Visual Studio 17 2022" -A x64
-cmake --build . --config Release
-```
+> Le `.msi` nécessite **WiX Toolset v3** et l'installeur `.exe` nécessite **NSIS**.
+> Sans ces outils, seul le ZIP (Windows) / TGZ (Linux) est généré.
+
 ---
 
 ### Bibliothèques utilisées
@@ -227,7 +246,6 @@ cmake --build . --config Release
 - **CMake** : Système de build multiplateforme
 - **GCC/Clang/MSVC** : Compilateurs C++17
 - **Git** : Gestion de versions
-
 
 ## Licence
 
@@ -295,6 +313,26 @@ Pour toute question : corentinchitwood@gmail.com
 
 ## Changelog v5.0
 
+### FIXED Bug Chemins avec caractères spéciaux (é, ç, accents...) ne se chargeait pas
 
+### FIXED Bug Désynchronisation de l'aperçu lors du redimensionnement
 
-## Instalation rapide
+### FIXED Export ANSI enregistrait en .txt
+
+### FEATURE Bouton "Copier dans le presse-papier"
+-> Ajout d'un bouton permettant de copier le résultat ASCII directement dans le
+presse-papier, via `QClipboard`.
+
+### FEATURE Refonte de l'aperçu	ASCII								
+-> Suppr du zoom/dézoom	
+- L'aperçu affiche l'art "en entier", aussi grand que possible
+- Le redimensionnement de l'image se fait désormais via **Ctrl + molette souris**
+
+### FEAT Support multilingue (FR / EN / ES)
+-> Langue détectée automatiquement au démarrage, avec possibilité de changer dans les
+paramètres.
+
+### TWEAKS Optimisation générale du code
+
+### Setup d'un wizard d'installation MSI
+

@@ -17,9 +17,11 @@ Premi�re fen�tre pour la gestion des fichiers :
 #include <QMessageBox>
 #include <QDir>
 #include <QPixmap>
+#include <QComboBox>
 #include "fonctions.h"
+#include "FenetreTraduisible.h"
 
-class FenetreChargement : public QWidget
+class FenetreChargement : public FenetreTraduisible
 {
     Q_OBJECT
 
@@ -42,6 +44,7 @@ private slots:
     void onChargerPGM();              // Charger un fichier (PNG/JPG/PGM)
     void onSupprimer();               // Supprimer l'image chargée
     void onConvertir();               // Convertir => Ouvre FenetreCalibrage
+    void onLangueChangee(int index);  // Changement de langue via le sélecteur
 
 private:
     void setupUI();
@@ -57,11 +60,12 @@ private:
 
     // Widgets
     QLabel* lblPreview;               // Zone de preview/drop
-    QPushButton* btnCharger;          
-    QPushButton* btnSupprimer;        
-    QPushButton* btnConvertir;        
+    QPushButton* btnCharger;
+    QPushButton* btnSupprimer;
+    QPushButton* btnConvertir;
     QLabel* lblInfo;
     QLabel* lblStatut;
+    QComboBox* comboLangue;           // Sélecteur de langue
 
     // État
     bool imageValide;                 

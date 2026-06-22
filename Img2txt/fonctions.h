@@ -11,6 +11,7 @@
 #include <cctype>
 #include <tuple>
 #include <cmath>
+#include <unordered_map>
 #include <stb_image.h>  // CMake s'occupe de trouver le fichier
 
 // --- STRUCTURES
@@ -100,6 +101,43 @@ struct Parametres {
 	bool help;          // flag pour afficher l'aide
 };
 
+// Classe pour la recherche rapide de la couleur la plus proche dans une palette
+class RechercheCouleur {
+public:
+	explicit RechercheCouleur(const PaletteCouleur& palette);
+
+	// Index, dans palette.couleurs, de la couleur la plus proche de (r, g, b).
+	int trouver(uint8_t r, uint8_t g, uint8_t b);
+
+private:
+	// (r, g, b, index_palette) — point manipulé pendant la construction de l'arbre.
+	using Point = std::tuple<uint8_t, uint8_t, uint8_t, int>;
+
+	// Noeud du k-d tree. Les enfants sont référencés par INDICE dans 'noeuds_'
+	// (et non par pointeur) pour survivre aux réallocations du vecteur.
+	struct NoeudKd {
+		uint8_t r, g, b;  // couleur stockée à ce noeud
+		int index;        // index correspondant dans la palette
+		int gauche;       // sous-arbre "<=" sur l'axe de coupe (ou -1)
+		int droite;       // sous-arbre ">"  sur l'axe de coupe (ou -1)
+		int axe;          // axe de coupe : 0 = R, 1 = G, 2 = B
+	};
+
+	// Construit récursivement le sous-arbre couvrant pts[debut..fin) ; renvoie
+	// l'indice de son noeud racine (ou -1 si l'intervalle est vide).
+	int construire(std::vector<Point>& pts, int debut, int fin, int profondeur);
+
+	// Descente récursive avec élagage : trouve le plus proche voisin EXACT.
+	void chercher(int noeud, uint8_t r, uint8_t g, uint8_t b,
+		int& meilleurIndex, int& meilleureDist) const;
+
+	const PaletteCouleur& palette_;            // palette source (référencée)
+	bool lineaire_;                            // true => balayage linéaire (petite palette)
+	std::vector<NoeudKd> noeuds_;              // noeuds du k-d tree (vide si linéaire)
+	int racine_;                               // indice du noeud racine (-1 si vide)
+	std::unordered_map<uint32_t, int> cache_;  // mémoïsation 0xRRGGBB -> index
+};
+
 
 // --- FONCTIONS
 
@@ -170,7 +208,9 @@ PaletteCouleur getPaletteCouleur16();   // 16 couleurs ANSI
 PaletteCouleur getPaletteCouleur32();   // 32 couleurs (palette étendue)
 PaletteCouleur getPaletteCouleur64();   // 64 couleurs (coûteux)
 PaletteCouleur getPaletteCouleur128();  // 128 couleurs (coûteux)
-PaletteCouleur getPaletteCouleur256();  // 256 couleurs xterm (instable)
+PaletteCouleur getPaletteCouleur256();  // 256 couleurs xterm
+PaletteCouleur getPaletteCouleur512();  // 512 couleurs (cube 8x8x8) — rapide grâce au k-d tree
+PaletteCouleur getPaletteCouleur1024(); // 1024 couleurs (cube 10x10x10 + gris) — rapide grâce au k-d tree
 PaletteCouleur getPaletteTrueColor();   // RGB complet (16 millions de couleurs, très coûteux)
 
 // Conversion d'images en ASCII art couleur
@@ -186,4 +226,4 @@ CouleurRGB moyennerCouleur(const Image& image, int x, int y, int tailleBloc);	//
 
 // Sauvergardes sous formats HTML et ANSI avec couleurs
 void sauvegarderAsciiArtHTML(const Image& image, const PaletteCouleur& palette, const std::string& nomFichier, bool fondNoir = true);
-void sauvegarderAsciiArtANSI(const Image& image, const PaletteCouleur& palette, const std::string& nomFichier);
+void sauvegarderAsciiArtANSI(const Image& image, const PaletteCouleur& palette, const std::string& nomFichier);	
