@@ -65,6 +65,22 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC_SEARCH_PATHS ${CMAKE_CURRENT_SOURCE_DIR}) # Permet de trouver les fichiers .ui à la racine
 
+# Windows : si Qt n'est pas indiqué (CMAKE_PREFIX_PATH / Qt6_DIR), on prend le Qt le plus récent de C:/Qt adapté au compilateur
+if(WIN32 AND NOT CMAKE_PREFIX_PATH AND NOT Qt6_DIR AND NOT DEFINED ENV{CMAKE_PREFIX_PATH} AND NOT DEFINED ENV{Qt6_DIR})
+    if(MSVC)
+        set(QT_KIT_PATTERN "msvc*_64")
+    else()
+        set(QT_KIT_PATTERN "mingw*_64")
+    endif()
+    file(GLOB QT_KITS_TROUVES LIST_DIRECTORIES true "C:/Qt/6.*/${QT_KIT_PATTERN}")
+    if(QT_KITS_TROUVES)
+        list(SORT QT_KITS_TROUVES COMPARE NATURAL ORDER DESCENDING)
+        list(GET QT_KITS_TROUVES 0 QT_KIT_AUTO)
+        list(APPEND CMAKE_PREFIX_PATH "${QT_KIT_AUTO}")
+        message(STATUS "Qt détecté automatiquement : ${QT_KIT_AUTO}")
+    endif()
+endif()
+
 # Recherche des composants Qt6 nécessaires
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()

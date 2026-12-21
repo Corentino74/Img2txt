@@ -4,13 +4,18 @@
 
 ![Img2txt v4.0](illustrations/app_icon.png)
 
-## Installation rapide
+--- 
+
+## 1. Installation rapide
 
 ### Windows
 
-1. **ZIP portable** — dézippez `Img2txt-5.0-Windows.zip` et lancez `Img2txt_V5.0.exe`. Aucune installation, rien à configurer.
-2. **Assistant d'installation** — lancez `Img2txt-5.0-Windows-x64.msi` (MSI) ou `Img2txt-5.0-Windows-x64.exe` (NSIS) et suivez l'assistant. Raccourcis du menu Démarrer créés, désinstallation gérée.
-3. **Compilation à la main** :
+1. **ZIP portable** -> dézippez `Img2txt-5.0-Windows.zip` et lancez `Img2txt_V5.0.exe`.
+2. **Assistant d'installation MSI (recommandé)** -> lancez `Img2txt-5.0-Windows-x64.msi` ou `Img2txt-5.0-Windows-x64.exe` (NSIS) et suivez l'assistant.
+3. **Compilation à la main** : 
+```bash
+cmake --build build --config Release
+```
 
 ### Linux
 
@@ -24,8 +29,9 @@ cmake --build build -j$(nproc)
 
 > L'application est **autonome** : toutes les dépendances Qt sont incluses dans les paquets (ZIP / MSI / tar.gz).
 
+---
 
-## Fonctionnalités
+## 2. Fonctionnalités
 
 #### Mode de conversion **simple** (Monochrome)
 -> Conversion en niveaux de gris avec une palette de caractères.
@@ -46,7 +52,7 @@ Le rendu est plus détaillé et expressif !
 
 ---
 
-## Algorithmes et fonctionnement
+## 3. Algorithmes et fonctionnement
 
 ### 1. Chargement d'images
 
@@ -99,7 +105,7 @@ Lecture manuelle du format P5 (PGM binaire) :
 
 ### 3. Recherche de couleur proche
 
-Utilise la **distance euclidienne dans l'espace RGB** :
+Utilise la distance euclidienne dans l'espace RGB :
 
 ```cpp
 int trouverCouleurProche(uint8_t r, uint8_t g, uint8_t b, const PaletteCouleur& palette) {
@@ -122,51 +128,7 @@ int trouverCouleurProche(uint8_t r, uint8_t g, uint8_t b, const PaletteCouleur& 
 }
 ```
 
-**Complexité** : O(n × m × p) où n = nb_pixels, m = nb_couleurs, p ≈ constante
-
-### 4. Redimensionnement
-
-Utilise un **moyennage par blocs** (box sampling) :
-
-1. Calculer les ratios : `ratioX = largeur_old / largeur_new`
-2. Pour chaque pixel de sortie `(x_out, y_out)` :
-   - Calculer la zone source : `[x_start, x_end] × [y_start, y_end]`
-   - Moyenner tous les pixels dans cette zone
-   - Assigner la moyenne au pixel de sortie
-
-**Avantages** :
-- Évite l'aliasing (crénelage)
-- Préserve les détails lors de la réduction
-- Rapide (pas d'interpolation complexe)
-
-### 5. Export des formats
-
-#### Format .txt (Texte brut)
-Écriture directe de la chaîne ASCII générée, sans métadonnées.
-
-#### Format .html (Page web)
-Structure complète avec :
-- En-tête HTML5 avec charset UTF-8
-- CSS inline pour style monospace : `font-family: 'Courier New', 'Consolas', monospace`
-- Chaque caractère enrobé dans `<span style="color:rgb(R,G,B)">char</span>`
-- Background personnalisable (noir/blanc)
-- Line-height et letter-spacing optimisés pour rendu compact
-
-#### Format .ansi (Terminal)
-Utilise les **codes d'échappement ANSI** :
-- True Color : `\033[38;2;R;G;Bm` pour définir la couleur du texte
-- Reset : `\033[0m` en fin de ligne
-- Compatible avec terminaux modernes (support 24-bit)
-
-**Visualisation** :
-```bash
-cat fichier.ansi          # Afficher dans le terminal
-less -R fichier.ansi      # Avec pagination
-```
-
----
-
-## Installation pour développement
+## 4. Installation pour développement
 
 ### Dépendances
 
@@ -194,18 +156,16 @@ sudo dnf install mesa-libGL-devel
 brew install cmake qt@6
 ```
 
----
 
-## Compilation
+### Compilation
 
-> Pré-requis : **CMake 3.16+**, **Qt 6** (testé avec 6.10), un compilateur **C++17** (MSVC 2022, GCC ou Clang).
-
-### Compilation manuelle (toutes plateformes)
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<chemin/vers/Qt>"
 cmake --build build --config Release
 ```
 L'exécutable produit est `Img2txt_V5.0` (dans `build/` sous Linux, `build/Release/` sous Windows).
+
+> **Windows :** `-DCMAKE_PREFIX_PATH` est facultatif si Qt est installé dans `C:\Qt` : le `CMakeLists.txt` prend alors automatiquement la version de Qt 6 la plus récente compatible avec le compilateur (`msvc*_64` pour Visual Studio, `mingw*_64` pour MinGW). Pour forcer une autre installation, passez `-DCMAKE_PREFIX_PATH` ou `-DQt6_DIR` comme d'habitude.
 
 ### Dossier d'installation autonome (dépendances Qt incluses)
 ```bash
@@ -214,8 +174,7 @@ cmake --install build --prefix build/install
 Produit sous `build/install/` un dossier complet (exe + DLLs Qt + plugins) directement exécutable.
 
 ### Générer les paquets — ZIP, MSI, installeur NSIS
-Le packaging est entièrement géré par **CPack** : un seul fichier de configuration
-(`CMakeLists.txt`), versions synchronisées automatiquement.
+Le packaging est entièrement géré par **CPack** : un seul fichier de configuration (`CMakeLists.txt`), versions synchronisées automatiquement.
 ```powershell
 # Windows : ZIP portable + MSI + installeur .exe
 $env:WIX = "C:\Program Files (x86)\WiX Toolset v3.14\"   # requis pour le .msi
@@ -232,7 +191,7 @@ Produit `Img2txt-5.0-<OS>-x64.{zip,msi,exe}`.
 
 ---
 
-### Bibliothèques utilisées
+### Bibliothèques utilisées et Outils de développement
 
 - **Qt 6** : Framework d'interface graphique multiplateforme (LGPL v3)
   - [https://www.qt.io/](https://www.qt.io/)
@@ -241,13 +200,11 @@ Produit `Img2txt-5.0-<OS>-x64.{zip,msi,exe}`.
   - Auteur : Sean Barrett
   - [https://github.com/nothings/stb](https://github.com/nothings/stb)
 
-### Outils de développement
-
 - **CMake** : Système de build multiplateforme
-- **GCC/Clang/MSVC** : Compilateurs C++17
-- **Git** : Gestion de versions
 
-## Licence
+- **GCC/Clang/MSVC** : Compilateurs C++17
+
+## 5. Licence
 
 Licence **MIT**
 *Vous êtes les bienvenus pour toutes contribution au projet*
@@ -311,28 +268,9 @@ Pour toute question : corentinchitwood@gmail.com
 
 
 
-## Changelog v5.0
+## Changelog v5.1
 
-### FIXED Bug Chemins avec caractères spéciaux (é, ç, accents...) ne se chargeait pas
+### Mise à jour de README
 
-### FIXED Bug Désynchronisation de l'aperçu lors du redimensionnement
-
-### FIXED Export ANSI enregistrait en .txt
-
-### FEATURE Bouton "Copier dans le presse-papier"
--> Ajout d'un bouton permettant de copier le résultat ASCII directement dans le
-presse-papier, via `QClipboard`.
-
-### FEATURE Refonte de l'aperçu	ASCII								
--> Suppr du zoom/dézoom	
-- L'aperçu affiche l'art "en entier", aussi grand que possible
-- Le redimensionnement de l'image se fait désormais via **Ctrl + molette souris**
-
-### FEAT Support multilingue (FR / EN / ES)
--> Langue détectée automatiquement au démarrage, avec possibilité de changer dans les
-paramètres.
-
-### TWEAKS Optimisation générale du code
-
-### Setup d'un wizard d'installation MSI
-
+### Fix de CmakeList.txt des dépandances de Qt
+-> Vous devriez pouvoir compiler depuis n'importe votre ordinateur sans difficulté
